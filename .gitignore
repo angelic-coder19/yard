@@ -1,9 +1,29 @@
+# dependencies (rebuilt from package-lock.json)
 node_modules/
+
+# next.js build output
 .next/
 out/
+build/
+
+# env files: real secrets never committed.
+# Deliberately NOT ".env*" (Next's default) so .env.example can be committed.
 .env
 .env*.local
+
+# secrets / keys
 *.pem
-.DS_Store
+
+# testing
 coverage/
+
+# debug logs
+npm-debug.log*
+
+# typescript (generated)
+*.tsbuildinfo
+next-env.d.ts
+
+# misc
+.DS_Store
 .vercel
