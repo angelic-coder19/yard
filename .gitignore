@@ -27,3 +27,8 @@ next-env.d.ts
 # misc
 .DS_Store
 .vercel
+
+# demo sprint: real org posts/flyers and source brand files stay local (public repo)
+/data/
+/public/flyers/
+/brand/

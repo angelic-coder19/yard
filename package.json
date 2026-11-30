@@ -9,13 +9,21 @@
     "lint": "eslint",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
-    "db:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/db-check.mjs"
+    "db:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/db-check.mjs",
+    "db:migrate": "tsx --env-file=.env.local scripts/migrate.mts",
+    "db:seed": "tsx --env-file=.env.local scripts/seed.mts",
+    "sync:uapb": "tsx --env-file=.env.local scripts/sync-uapb.mts",
+    "demo:post": "tsx --env-file=.env.local scripts/fake-groupme.mts",
+    "demo:reset": "tsx --env-file=.env.local scripts/demo-reset.mts"
   },
   "dependencies": {
+    "@google/genai": "^3.6.1",
+    "ioredis": "^6.1.0",
     "next": "16.4.6",
     "pg": "^8.23.1",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
@@ -26,6 +34,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }
