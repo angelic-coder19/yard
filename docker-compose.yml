@@ -1,0 +1,36 @@
+# Local dev infrastructure for Yard. Not used in production.
+# Start: npm run db:up    Stop: npm run db:down
+# Postgres reads POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB from .env.local
+# (ignored by git). Compose errors out if that file is missing.
+
+services:
+  db:
+    image: postgres:18-alpine
+    env_file: .env.local
+    ports:
+      # host:container. 127.0.0.1 = only this laptop can connect, not your Wi-Fi network.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Named volume: data survives `docker compose down` and container rebuilds.
+      # Postgres 18 images mount at /var/lib/postgresql (not .../data).
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  cache:
+    image: redis:8-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    # No volume on purpose: Redis is a derived cache, Postgres is the source of truth.
+    # Losing cache data on restart is fine; it refills from Postgres.
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
