@@ -3,6 +3,6 @@
 import { syncUapbCalendar } from "@/lib/sources/uapb-calendar";
 import { pool } from "@/lib/db";
 
-const counts = await syncUapbCalendar("2026-10-01", "2027-01-31");
+const counts = await syncUapbCalendar("2026-08-01", "2027-05-31");
 console.log("UAPB calendar sync:", counts);
 await pool.end();

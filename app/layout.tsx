@@ -1,19 +1,34 @@
-import type { Metadata } from "next";
-import { Fredoka, Nunito } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Baloo_2, Inter } from "next/font/google";
 import "./globals.css";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { Toaster } from "@/components/ui/Toast";
+import { EmailDialog } from "@/components/events/rsvp/EmailDialog";
+import { getCampus } from "@/config/campuses";
 
-const display = Fredoka({ variable: "--font-display", subsets: ["latin"], weight: ["500", "600", "700"] });
-const body = Nunito({ variable: "--font-body", subsets: ["latin"] });
+const baloo = Baloo_2({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-baloo" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+
+// viewport-fit=cover lets the safe-area insets work on notched phones (MOBILE.md §2.1).
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#FAF3E9" };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.PUBLIC_BASE_URL ?? "http://localhost:3000"),
   title: "Yard: every campus event, in one feed",
-  description: "Yard collects campus events from group chats and calendars into one feed per campus.",
+  description: "Yard pulls events from group chats and your school's calendar into one feed per campus.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+    <html lang="en" className={`${baloo.variable} ${inter.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col">
+        <SiteHeader />
+        <main className="flex-1">{children}</main>
+        <SiteFooter />
+        <Toaster />
+        <EmailDialog domain={getCampus().emailDomains[0]} />
+      </body>
     </html>
   );
 }

@@ -4,6 +4,8 @@ import { z } from "zod";
 import { extractEvent, type PostInput } from "@/lib/ai/extract-event";
 import { upsertEvent } from "@/lib/events";
 import { formatWhen } from "@/lib/format";
+import { actionLink } from "@/lib/action-link";
+import { decodeQr } from "@/lib/qr";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -30,6 +32,9 @@ export async function ingestChatPost(
   feedUrl: string,
 ): Promise<IngestOutcome> {
   let x;
+  // The QR is decoded from pixels in parallel with the AI call; only the first flyer with a readable code counts.
+  const qr = Promise.all(post.images.map((img) => decodeQr(Buffer.from(img.base64, "base64"))))
+    .then((hits) => hits.find(Boolean) ?? null);
   try {
     x = await extractEvent(post);
   } catch (err) {
@@ -69,6 +74,8 @@ export async function ingestChatPost(
   const v = parsed.data;
   const endsAt = v.endsAt && v.endsAt >= v.startsAt ? v.endsAt : null;
 
+  const action = actionLink(await qr, x.qr_purpose);
+
   const result = await upsertEvent({
     schoolSlug: post.schoolSlug,
     organization: v.organization,
@@ -77,6 +84,7 @@ export async function ingestChatPost(
     location: v.location,
     startsAt: v.startsAt,
     endsAt,
+    category: x.category,
     imageUrl: post.imageUrl,
     source: "groupme",
     sourceRef: post.sourceRef,
@@ -85,6 +93,7 @@ export async function ingestChatPost(
       cost: x.cost,
       dress_code: x.dress_code,
       links: x.links,
+      ...(action ? { action } : {}),
       posted_by: post.author,
       raw_text: post.text.slice(0, 2000),
     },
@@ -93,7 +102,8 @@ export async function ingestChatPost(
   const when = formatWhen(v.startsAt, post.timezone, x.time_stated);
   const where = v.location ? ` · ${v.location}` : "";
   if (result.status === "duplicate") {
-    return { kind: "duplicate", reply: `👍 Already on the feed: ${v.title}, ${when}${where}.` };
+    return { kind: "duplicate", reply: `👍 Already on the feed: ${v.title}, ${when}${where}.\n${feedUrl}events/${result.id}` };
   }
-  return { kind: "added", reply: `✅ Added to Yard: ${v.title}, ${when}${where}\nStudents can see it here: ${feedUrl}` };
+  // Link straight to the event page, so the chat preview shows the flyer (MOBILE.md §9.1).
+  return { kind: "added", reply: `✅ Added to Yard: ${v.title}, ${when}${where}\nRSVP here: ${feedUrl}events/${result.id}` };
 }

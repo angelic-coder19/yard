@@ -1,7 +1,7 @@
 // GET /api/schools/uapb/feed?limit=20  -> upcoming events for one campus (JSON)
 import { connection, type NextRequest } from "next/server";
 import { z } from "zod";
-import { upcomingFeed } from "@/lib/events";
+import { listEvents } from "@/lib/events";
 
 const Params = z.object({
   slug: z.string().regex(/^[a-z0-9-]{2,40}$/),
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/schools/[slu
   if (!parsed.success) return Response.json({ error: "invalid parameters" }, { status: 400 });
 
   try {
-    const events = await upcomingFeed(parsed.data.slug, parsed.data.limit);
+    const events = await listEvents({ schoolSlug: parsed.data.slug, tab: "upcoming", limit: parsed.data.limit });
     return Response.json({ school: parsed.data.slug, count: events.length, events });
   } catch (err) {
     console.error("feed query failed:", (err as Error).message);

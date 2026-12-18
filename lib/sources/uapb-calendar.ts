@@ -1,6 +1,7 @@
-// Source: the UAPB campus calendar (WordPress "The Events Calendar" plugin).
-// It exposes a public JSON API, so this source needs NO AI: the data is already structured.
-import { upsertEvent, type UpsertResult } from "@/lib/events";
+// Calendar adapter for UAPB (configured per campus, DESIGN.md §11.2).
+// UAPB's calendar runs the WordPress "The Events Calendar" plugin, which has a public JSON API,
+// so this source needs NO AI. Everything it imports is a SCHOOL DATE, not an event.
+import { upsertSchoolDate } from "@/lib/events";
 
 const API = "https://uapb.edu/wp-json/tribe/events/v1/events/";
 
@@ -9,14 +10,8 @@ type TribeEvent = {
   title: string;
   description: string;
   url: string;
-  all_day: boolean;
-  utc_start_date: string; // "2026-10-03 00:00:00" (UTC)
-  utc_end_date: string;
-  image: false | { url: string };
-  venue: [] | { venue?: string; address?: string };
-  organizer: { organizer?: string }[];
-  categories: { name: string }[];
-  cost: string;
+  start_date: string; // campus-local "2026-10-03 00:00:00"
+  end_date: string;
 };
 
 function decodeEntities(s: string): string {
@@ -26,46 +21,50 @@ function decodeEntities(s: string): string {
     .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#039;/g, "'")
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ");
 }
+const stripHtml = (s: string) => decodeEntities(s.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
 
-function stripHtml(s: string): string {
-  return decodeEntities(s.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
-}
-
-const utc = (s: string) => new Date(s.replace(" ", "T") + "Z");
+// Keyword rules, first match wins. Order matters ("Graduation clearance due" is graduation).
+const RULES: [string, RegExp][] = [
+  ["graduation", /graduat|commencement/i],
+  ["financial_aid", /financial|fafsa|\baid\b|tuition|payment|refund/i],
+  ["break", /break|holiday|no classes|offices closed/i],
+  ["exams", /exam|mid-term week/i],
+  ["registration", /registration|enrollment|advising/i],
+  ["deadline", /last day|deadline|\bdue\b|withdraw|drop|census|alert/i],
+  ["classes", /instruction|classes|first day/i],
+];
+const categorize = (title: string) => RULES.find(([, re]) => re.test(title))?.[0] ?? "other";
 
 export async function syncUapbCalendar(startDate: string, endDate: string) {
-  const counts: Record<UpsertResult["status"], number> = { inserted: 0, updated: 0, duplicate: 0 };
+  const counts = { inserted: 0, updated: 0 };
   let page = 1;
   let totalPages = 1;
-
   do {
     const url = `${API}?start_date=${startDate}&end_date=${endDate}&per_page=50&page=${page}`;
     const res = await fetch(url, { headers: { "User-Agent": "YardCampusEvents/0.1 (student project)" } });
-    if (res.status === 404) break; // the API returns 404 when there are no events in range
+    if (res.status === 404) break; // the API returns 404 when the range is empty
     if (!res.ok) throw new Error(`UAPB calendar returned ${res.status}`);
     const body = (await res.json()) as { events: TribeEvent[]; total_pages: number };
     totalPages = body.total_pages ?? 1;
 
     for (const ev of body.events) {
-      const venue = Array.isArray(ev.venue) ? undefined : ev.venue;
-      const result = await upsertEvent({
+      const title = decodeEntities(ev.title).replace(/^\*+/, "").trim();
+      const startsOn = ev.start_date.slice(0, 10);
+      const endDay = ev.end_date?.slice(0, 10);
+      const note = stripHtml(ev.description).slice(0, 300) || null;
+      const r = await upsertSchoolDate({
         schoolSlug: "uapb",
-        organization: ev.organizer?.[0]?.organizer ? decodeEntities(ev.organizer[0].organizer) : "UAPB",
-        title: decodeEntities(ev.title),
-        description: stripHtml(ev.description).slice(0, 2000) || null,
-        location: venue?.venue ? decodeEntities(venue.venue) : null,
-        startsAt: utc(ev.utc_start_date),
-        endsAt: ev.utc_end_date ? utc(ev.utc_end_date) : null,
-        imageUrl: ev.image ? ev.image.url : null,
-        source: "campus_calendar",
-        sourceRef: `uapb:${ev.id}`, // stable id => re-running the sync never duplicates
+        title,
+        startsOn,
+        endsOn: endDay && endDay !== startsOn ? endDay : null,
+        category: categorize(title),
+        note,
         sourceUrl: ev.url,
-        details: { all_day: ev.all_day, categories: ev.categories.map((c) => c.name), cost: ev.cost || null },
+        sourceLabel: "UAPB academic calendar",
       });
-      counts[result.status]++;
+      counts[r]++;
     }
     page++;
   } while (page <= totalPages);
-
   return counts;
 }

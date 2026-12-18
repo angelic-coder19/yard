@@ -7,8 +7,11 @@ import {
   GroupMeMessage, MENTION, allowIngest, downloadImage, imageUrls, remember, reply, resolveTarget,
 } from "@/lib/groupme";
 import { ingestChatPost } from "@/lib/ingest";
+import { getCampus } from "@/config/campuses";
 
-const SCHOOL = { slug: "uapb", timezone: "America/Chicago" };
+// Which campus this bot serves comes from config (one bot per campus for the demo).
+const campus = getCampus();
+const SCHOOL = { slug: campus.id, timezone: campus.timeZone };
 
 function tokenOk(given: string | null): boolean {
   const expected = process.env.GROUPME_CALLBACK_TOKEN ?? "";

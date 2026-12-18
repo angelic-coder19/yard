@@ -32,3 +32,9 @@ next-env.d.ts
 /data/
 /public/flyers/
 /brand/
+
+DESIGN.md
+DESIGN (1).md
+MOBILE.md
+# Playwright screenshots
+/test-results/

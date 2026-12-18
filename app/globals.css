@@ -1,28 +1,119 @@
 @import "tailwindcss";
 
-/* Yard brand (sampled from brand/Yard-Brand.jpeg) */
+/* Yard design tokens (DESIGN.md §3, §5, §15). Components use tokens, never raw hex. */
 :root {
-  --yard-cream: #f9f2e8;
-  --yard-navy: #0b1a37;
-  --yard-gold: #ecaa32;
+  --yard-navy-900: #0c1a37; --yard-navy-700: #1d2b4f; --yard-navy-500: #4a5470;
+  --yard-navy-400: #6b7389; --yard-navy-300: #8a93a8;
+  --yard-gold-500: #ecac32; --yard-gold-600: #c98f1e; --yard-gold-700: #8a5f00; --yard-gold-100: #f7e4bd;
+  --yard-cream-50: #fffcf6; --yard-cream-100: #faf3e9; --yard-cream-200: #f3eadb; --yard-cream-300: #e6dccb;
+  --yard-success: #2e7d4f; --yard-danger: #b42318;
+  --shadow-card: 0 1px 2px rgba(12, 26, 55, 0.06), 0 8px 24px -12px rgba(12, 26, 55, 0.18);
+  --shadow-lift: 0 2px 4px rgba(12, 26, 55, 0.08), 0 16px 32px -12px rgba(12, 26, 55, 0.24);
+  --shadow-cta: 0 12px 28px -10px rgba(12, 26, 55, 0.45);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @theme inline {
-  --color-cream: var(--yard-cream);
-  --color-navy: var(--yard-navy);
-  --color-gold: var(--yard-gold);
-  --font-sans: var(--font-body);
-  --font-display: var(--font-display);
+  --color-ink: var(--yard-navy-900);
+  --color-ink-2: var(--yard-navy-700);
+  --color-muted: var(--yard-navy-500);
+  --color-placeholder: var(--yard-navy-400);
+  --color-line-strong: var(--yard-navy-300);
+  --color-gold: var(--yard-gold-500);
+  --color-gold-hover: var(--yard-gold-600);
+  --color-gold-text: var(--yard-gold-700);
+  --color-gold-tint: var(--yard-gold-100);
+  --color-surface: var(--yard-cream-50);
+  --color-page: var(--yard-cream-100);
+  --color-sunken: var(--yard-cream-200);
+  --color-line: var(--yard-cream-300);
+  --color-success: var(--yard-success);
+  --color-danger: var(--yard-danger);
+  --font-display: var(--font-baloo), ui-rounded, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
+  --shadow-cta: var(--shadow-cta);
+  --radius-card: 20px;
+  --radius-field: 14px;
+  --radius-badge: 12px;
 }
 
 body {
-  background: var(--yard-cream);
-  color: var(--yard-navy);
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }
 
-@keyframes yard-pop {
-  0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgb(236 170 50 / 0.7); }
-  60% { transform: scale(1.01); box-shadow: 0 0 0 10px rgb(236 170 50 / 0); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(236 170 50 / 0); }
+:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+
+.radius-arch { border-radius: 999px 999px 24px 24px; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* type scale (§4.1) */
+.t-display { font-family: var(--font-display); font-weight: 800; font-size: clamp(44px, 6vw, 80px); line-height: 1.05; }
+.t-h1 { font-family: var(--font-display); font-weight: 800; font-size: 34px; line-height: 40px; }
+@media (min-width: 768px) { .t-h1 { font-size: 44px; line-height: 50px; } }
+.t-h2 { font-family: var(--font-display); font-weight: 800; font-size: 28px; line-height: 34px; }
+.t-h3 { font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 26px; }
+.t-body-lg { font-size: 18px; line-height: 28px; }
+.t-meta { font-size: 14px; line-height: 20px; font-weight: 500; }
+.t-label { font-size: 12px; line-height: 16px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; }
+.t-date-day { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 24px; }
+.t-date-month { font-size: 11px; line-height: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; }
+
+/* phone type scale (MOBILE.md §2.2): below 768px this wins */
+@media (max-width: 767px) {
+  .t-display { font-size: min(40px, 8.6vw); line-height: 1.1; }
+  .t-h1 { font-size: 30px; line-height: 34px; }
+  .t-h2 { font-size: 22px; line-height: 28px; }
+  .t-h3 { font-size: 22px; line-height: 26px; }
+  .t-meta { font-size: 15px; line-height: 20px; }
 }
-.yard-new { animation: yard-pop 1.2s ease-out 2; }
+
+/* touch (MOBILE.md §2.3): own pressed state instead of the grey flash */
+html { -webkit-tap-highlight-color: transparent; --hdr: 56px; }
+@media (min-width: 768px) { html { --hdr: 72px; } }
+html[data-hdr="hidden"] { --hdr: 0px; }
+html[data-hdr="hidden"] .site-header { transform: translateY(-100%); }
+.press { transition: transform 120ms var(--ease); }
+.press:active { transform: scale(0.97); }
+
+/* things pinned under the header follow it as it hides/shows */
+.stick-under-header { position: sticky; top: var(--hdr); transition: top 200ms var(--ease); }
+@media (max-width: 767px) { body[data-action-bar] footer { padding-bottom: 88px; } }
+
+/* school-date month headers: under the sticky tabs on phones, under the header on desktop */
+.stick-month { position: sticky; top: calc(var(--hdr) + 61px); transition: top 200ms var(--ease); }
+@media (min-width: 768px) { .stick-month { top: var(--hdr); } }
+.safe-bottom { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.toast-zone { bottom: calc(16px + env(safe-area-inset-bottom)); }
+body[data-action-bar] .toast-zone { bottom: calc(96px + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) { body[data-action-bar] .toast-zone { bottom: 24px; } .toast-zone { bottom: 24px; } }
+
+/* no sideways scroll, ever */
+html, body { overflow-x: clip; }
+
+/* motion (§6.1) */
+@keyframes yard-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.fade-up { animation: yard-fade-up 320ms var(--ease) both; }
+@keyframes yard-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.bob { animation: yard-bob 3s ease-in-out infinite; }
+@keyframes yard-shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+.shimmer {
+  background: linear-gradient(90deg, var(--color-sunken) 25%, var(--color-surface) 50%, var(--color-sunken) 75%);
+  background-size: 200% 100%;
+  animation: yard-shimmer 1.2s linear infinite;
+}
+@keyframes yard-arrive { 0% { box-shadow: 0 0 0 0 rgb(236 172 50 / 0.7); } 100% { box-shadow: 0 0 0 14px rgb(236 172 50 / 0); } }
+.arrive { animation: yard-arrive 1.2s var(--ease) 3; }
+@keyframes yard-ring { 0% { box-shadow: 0 0 0 0 rgb(236 172 50 / 0.8); } 100% { box-shadow: 0 0 0 12px rgb(236 172 50 / 0); } }
+.ring-once { animation: yard-ring 600ms var(--ease) 1; }
+@keyframes yard-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.pop { animation: yard-pop 320ms var(--ease) 1; }
+@keyframes yard-fade { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: yard-fade 200ms var(--ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

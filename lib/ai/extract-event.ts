@@ -3,6 +3,8 @@
 // them afterwards (lib/ingest.ts). The model has no tools and no database access.
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
+import { CATEGORY_IDS } from "@/config/categories";
+import { ACTION_KINDS } from "@/lib/action-link";
 
 const apiKey = process.env.GEMINI_API_KEY;
 const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
@@ -30,6 +32,11 @@ export const Extraction = z.object({
   cost: z.string().nullable(),
   dress_code: z.string().nullable(),
   links: z.array(z.string()).describe("URLs or @handles mentioned (RSVP, tickets, Instagram)"),
+  category: z.enum(CATEGORY_IDS).nullable().describe("best-fit category for the event"),
+  qr_purpose: z
+    .enum(ACTION_KINDS)
+    .nullable()
+    .describe("if the flyer has a QR code: what scanning it is for, from the words near it (register/RSVP/sign up, tickets, donate, or info). null if there is no QR code. Never write out the QR's URL."),
 });
 export type Extraction = z.infer<typeof Extraction>;
 
